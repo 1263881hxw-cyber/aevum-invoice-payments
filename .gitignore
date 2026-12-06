@@ -1,0 +1,21 @@
+# Secrets — never commit keys or wallet files
+.keys/
+.env*
+*.key
+*wallet*.json
+*keypair*.json
+
+# Foundry build artifacts
+out/
+cache/
+broadcast/
+
+# Python
+__pycache__/
+*.pyc
+
+# Video render intermediates (demo.mp4 itself is committed)
+video-frames/seg*.mp4
+video-frames/concat.txt
+
+.DS_Store

@@ -1,0 +1,78 @@
+{
+  "mode": "fork",
+  "rpc": "http://127.0.0.1:8555",
+  "merchant": "0xE10dceCFBe792d2B797fAd9D7af17C406cB940Cf",
+  "payer": "0x957Cd9D990cD76254Cde7872A469A131ceB2467D",
+  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "reference": "ORDER-2026-1206-001",
+  "amount_base_units": 2500000,
+  "steps": [
+    {
+      "step": "deploy",
+      "tx": "0xddfbdcc759ad0bedb418e4e3e09f5f1c574497e91bdf9e1e2b1ec61997117ef2",
+      "block": 4995168,
+      "contract": "0x67bf15bc4fea2bd8b10d9e4e3932b520bbef4d8d"
+    },
+    {
+      "step": "createInvoice",
+      "tx": "0xcaa7b817561a01e76a04f2a11e07ab950ba5bdb5e62e743b7894f4872b9950dc",
+      "block": 4995169,
+      "invoice_id": 1
+    },
+    {
+      "step": "approve",
+      "tx": "0x1e6438530fb002ea8ede89959905f96a153fced3f36aac57550323d1de658989",
+      "block": 4995170
+    },
+    {
+      "step": "payInvoice",
+      "tx": "0xb2bbf187a548622682086e00c6097807d3e946735aa78ab8b625a8722d232539",
+      "block": 4995171,
+      "logs": [
+        {
+          "address": "0x456569838f1d43009a91eba4263147afd7233483",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000957cd9d990cd76254cde7872a469a131ceb2467d",
+            "0x000000000000000000000000e10dcecfbe792d2b797fad9d7af17c406cb940cf"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000000000000002625a0",
+          "blockHash": "0xe2ebe5cf78c30ba3fb0e6e8b30a18f5eee2820b96c951126239000e7b1a74e12",
+          "blockNumber": "0x4c3863",
+          "blockTimestamp": "0x6b14dc2b",
+          "transactionHash": "0xb2bbf187a548622682086e00c6097807d3e946735aa78ab8b625a8722d232539",
+          "transactionIndex": "0x0",
+          "logIndex": "0x0",
+          "removed": false
+        },
+        {
+          "address": "0x67bf15bc4fea2bd8b10d9e4e3932b520bbef4d8d",
+          "topics": [
+            "0xe511dd1bb4c096f41ce8df0331d544b754d8e26d9813366ec33ec31fa96d7b9c",
+            "0x0000000000000000000000000000000000000000000000000000000000000001",
+            "0x000000000000000000000000957cd9d990cd76254cde7872a469a131ceb2467d"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000000000000002625a0fd14e9ea98e70a16a14873b476776c38f6c631f4b59da8b28276c85a6873ff1f000000000000000000000000000000000000000000000000000000006b14dc2b",
+          "blockHash": "0xe2ebe5cf78c30ba3fb0e6e8b30a18f5eee2820b96c951126239000e7b1a74e12",
+          "blockNumber": "0x4c3863",
+          "blockTimestamp": "0x6b14dc2b",
+          "transactionHash": "0xb2bbf187a548622682086e00c6097807d3e946735aa78ab8b625a8722d232539",
+          "transactionIndex": "0x0",
+          "logIndex": "0x1",
+          "removed": false
+        }
+      ]
+    }
+  ],
+  "chain_id": 440050,
+  "contract": "0x67bf15bc4fea2bd8b10d9e4e3932b520bbef4d8d",
+  "invoice_id": 1,
+  "reference_hash": "0xfd14e9ea98e70a16a14873b476776c38f6c631f4b59da8b28276c85a6873ff1f",
+  "due_at": 1797134002,
+  "verify": {
+    "getReceipt_raw": "(true, 0x957Cd9D990cD76254Cde7872A469A131ceB2467D, 0xE10dceCFBe792d2B797fAd9D7af17C406cB940Cf, 2500000 [2.5e6], 0xfd14e9ea98e70a16a14873b476776c38f6c631f4b59da8b28276c85a6873ff1f, 1796529195 [1.796e9])",
+    "isPaid": "true",
+    "merchant_tusd8": "2500000 [2.5e6]",
+    "payer_tusd8": "7500000 [7.5e6]"
+  }
+}

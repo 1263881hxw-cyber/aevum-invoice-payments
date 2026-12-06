@@ -1,0 +1,8 @@
+mode=fork chain_id=440050 merchant=0xE10dceCFBe792d2B797fAd9D7af17C406cB940Cf payer=0x957Cd9D990cD76254Cde7872A469A131ceB2467D
+fork funding: merchant+payer 1 tQDAY each; payer minted 10 tUSD8 (fork-only impersonation)
+1. deployed InvoicePayments at 0x67bf15bc4fea2bd8b10d9e4e3932b520bbef4d8d (tx 0xddfbdcc759ad0bedb418e4e3e09f5f1c574497e91bdf9e1e2b1ec61997117ef2, block 4995168)
+2. merchant created invoice #1: 2.5 tUSD8, ref ORDER-2026-1206-001 (0xfd14e9ea98e70a16...), due 1797134002 (tx 0xcaa7b817561a01e76a04f2a11e07ab950ba5bdb5e62e743b7894f4872b9950dc)
+3. payer approved InvoicePayments to pull 2.5 tUSD8 (tx 0x1e6438530fb002ea8ede89959905f96a153fced3f36aac57550323d1de658989)
+4. payer paid invoice #1 in full (tx 0xb2bbf187a548622682086e00c6097807d3e946735aa78ab8b625a8722d232539, block 4995171)
+5. getReceipt -> (true, 0x957Cd9D990cD76254Cde7872A469A131ceB2467D, 0xE10dceCFBe792d2B797fAd9D7af17C406cB940Cf, 2500000 [2.5e6], 0xfd14e9ea98e70a16a14873b476776c38f6c631f4b59da8b28276c85a6873ff1f, 1796529195 [1.796e9])
+   isPaid=true merchant tUSD8=2500000 [2.5e6] payer tUSD8=7500000 [7.5e6]

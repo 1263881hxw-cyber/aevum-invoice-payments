@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Payments on Aevum — tUSD8 settlement with on-chain receipts</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Sans", system-ui, sans-serif; background:#0b1020; color:#e8ecf6; }
+  header { padding:28px 20px 8px; max-width:920px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  .sub { color:#9fb0d0; font-size:14px; line-height:1.5; }
+  main { max-width:920px; margin:0 auto; padding:16px 20px 40px; display:grid; gap:16px; }
+  .card { background:#121a33; border:1px solid #22305c; border-radius:12px; padding:18px; }
+  .card h2 { font-size:16px; margin:0 0 12px; color:#cfe0ff; }
+  label { display:block; font-size:12px; color:#9fb0d0; margin:10px 0 4px; }
+  input { width:100%; padding:9px 10px; border-radius:8px; border:1px solid #2b3c6e; background:#0d1430; color:#e8ecf6; font-family:ui-monospace, monospace; font-size:13px; }
+  button { margin-top:12px; padding:9px 16px; border:0; border-radius:8px; background:#3b6fe0; color:#fff; font-weight:600; cursor:pointer; }
+  button.secondary { background:#22305c; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:640px){ .row{grid-template-columns:1fr;} }
+  .kv { font-family:ui-monospace, monospace; font-size:13px; line-height:1.7; word-break:break-all; }
+  .kv b { color:#9fb0d0; font-weight:400; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:700; }
+  .paid { background:#123f2a; color:#5eeaa0; }
+  .open { background:#3d3410; color:#ffd95e; }
+  .err { color:#ff8f8f; font-size:13px; margin-top:8px; white-space:pre-wrap; }
+  .ok { color:#5eeaa0; font-size:13px; margin-top:8px; word-break:break-all; }
+  a { color:#7fb0ff; }
+  .steps { color:#c7d4f2; font-size:14px; line-height:1.8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Invoice Payments on Aevum</h1>
+  <p class="sub">A merchant issues an invoice on-chain; the customer settles it in <b>tUSD8</b> for the exact
+  amount; the <b>PaymentReceipt</b> event is the permanent receipt both sides can verify. Runs on QDay Aevum
+  Testnet (chain 44005). Reads work without a wallet; paying uses your injected wallet.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Contract</h2>
+    <label>InvoicePayments contract address</label>
+    <input id="contract" value="0x0000000000000000000000000000000000000000">
+    <div class="kv" style="margin-top:8px">
+      <b>Network:</b> QDay Aevum Testnet · chain 44005 · RPC https://rpc-test.qday.info<br>
+      <b>tUSD8:</b> 0x456569838f1d43009A91ebA4263147Afd7233483 (6 decimals)<br>
+      <b>Explorer:</b> <a href="https://explorer-test.qday.info" target="_blank" rel="noreferrer">explorer-test.qday.info</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>1 · Merchant issues an invoice</h2>
+    <div class="row">
+      <div><label>Payee (receives tUSD8)</label><input id="payee" placeholder="0x…"></div>
+      <div><label>Amount (tUSD8)</label><input id="amount" value="2.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Payment reference (order no. — hashed on-chain)</label><input id="reference" value="ORDER-2026-1206-001"></div>
+      <div><label>Due in (days)</label><input id="dueDays" value="7"></div>
+    </div>
+    <button id="createBtn">Create invoice</button>
+    <div id="createOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Customer pays · 3 · Both read the receipt</h2>
+    <label>Invoice ID</label>
+    <input id="invoiceId" value="1">
+    <button id="readBtn" class="secondary">Read invoice + receipt</button>
+    <button id="payBtn">Approve &amp; pay in full</button>
+    <div id="readOut" style="margin-top:10px"></div>
+    <div id="payOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <div class="steps">
+      1. Merchant calls <code>createInvoice(payee, amount, referenceHash, dueAt)</code> — the invoice is
+      <span class="badge open">OPEN</span>.<br>
+      2. Customer approves tUSD8, then calls <code>payInvoice(id)</code>. The contract pulls the
+      <b>exact</b> amount straight to the payee — partial payment is impossible, double payment and
+      late payment revert.<br>
+      3. The <code>PaymentReceipt</code> event + <code>getReceipt(id)</code> give both sides the same
+      settlement proof: payer, amount, reference hash, timestamp.
+    </div>
+  </section>
+</main>
+
+<script>
+// ---- compact keccak256 (BigInt lanes, Keccak-f1600) ----
+const RC=[0x0000000000000001n,0x0000000000008082n,0x800000000000808an,0x8000000080008000n,0x000000000000808bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,0x000000000000008an,0x0000000000000088n,0x0000000080008009n,0x000000008000000an,0x000000008000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x000000000000800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
+const R=[[0,36,3,41,18],[1,44,10,45,2],[62,6,43,15,61],[28,55,25,21,56],[27,20,39,8,14]];
+const M=(1n<<64n)-1n;
+const rot=(x,n)=>n===0n?x:((x<<n)|(x>>(64n-n)))&M;
+function keccakF(s){for(let r=0;r<24;r++){const C=[],D=[];for(let x=0;x<5;x++)C[x]=s[x]^s[x+5]^s[x+10]^s[x+15]^s[x+20];for(let x=0;x<5;x++)D[x]=C[(x+4)%5]^rot(C[(x+1)%5],1n);for(let x=0;x<5;x++)for(let y=0;y<5;y++)s[x+5*y]^=D[x];const B=new Array(25).fill(0n);for(let x=0;x<5;x++)for(let y=0;y<5;y++)B[y+5*((2*x+3*y)%5)]=rot(s[x+5*y],BigInt(R[x][y]));for(let x=0;x<5;x++)for(let y=0;y<5;y++)s[x+5*y]=B[x+5*y]^((~B[((x+1)%5)+5*y])&B[((x+2)%5)+5*y])&M;s[0]^=RC[r];}}
+function keccak256(bytes){const rate=136;const s=new Array(25).fill(0n);const buf=Array.from(bytes);buf.push(0x01);while(buf.length%rate!==rate-1)buf.push(0);buf.push(0x80);for(let i=0;i<buf.length;i+=rate){for(let j=0;j<rate;j++){const lane=(j/8)|0;s[lane]^=BigInt(buf[i+j])<<BigInt(8*(j%8));}keccakF(s);}let out="";for(let j=0;j<32;j++){out+=Number((s[(j/8)|0]>>BigInt(8*(j%8)))&0xffn).toString(16).padStart(2,"0");}return out;}
+const enc=new TextEncoder();
+const keccakHex=str=>"0x"+keccak256(enc.encode(str));
+const selector=sig=>keccakHex(sig).slice(0,10);
+
+// ---- tiny ABI helpers ----
+const pad32=h=>h.replace(/^0x/,"").padStart(64,"0");
+const encUint=n=>pad32(BigInt(n).toString(16));
+const encAddr=a=>pad32(a.toLowerCase());
+const encBytes32=h=>pad32(h);
+function decWords(hex){const h=hex.replace(/^0x/,"");const w=[];for(let i=0;i<h.length;i+=64)w.push(h.slice(i,i+64));return w;}
+const decAddr=w=>"0x"+w.slice(24);
+const decUint=w=>BigInt("0x"+w);
+const decBool=w=>decUint(w)!==0n;
+
+const RPC="https://rpc-test.qday.info";
+const TUSD8="0x456569838f1d43009A91ebA4263147Afd7233483";
+async function rpc(method,params){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});const j=await r.json();if(j.error)throw new Error(j.error.message||JSON.stringify(j.error));return j.result;}
+const ethCall=(to,data)=>rpc("eth_call",[{to,data},"latest"]);
+
+const $=id=>document.getElementById(id);
+const contract=()=>$("contract").value.trim();
+function show(el,msg,cls){el.innerHTML=`<div class="${cls}">${msg}</div>`;}
+const fmtAmt=v=>(Number(v)/1e6).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:6})+" tUSD8";
+
+async function readInvoice(){
+  const out=$("readOut"); out.innerHTML="";
+  const id=$("invoiceId").value.trim();
+  try{
+    const inv=decWords(await ethCall(contract(),selector("getInvoice(uint256)")+encUint(id)));
+    const rec=decWords(await ethCall(contract(),selector("getReceipt(uint256)")+encUint(id)));
+    const paid=decBool(rec[0]);
+    const due=new Date(Number(decUint(inv[4]))*1000).toISOString();
+    let html=`<div class="kv">
+      <span class="badge ${paid?"paid":"open"}">${paid?"PAID":"OPEN"}</span><br>
+      <b>Creator:</b> ${decAddr(inv[0])}<br>
+      <b>Payee:</b> ${decAddr(inv[1])}<br>
+      <b>Amount:</b> ${fmtAmt(decUint(inv[2]))}<br>
+      <b>Reference hash:</b> 0x${inv[3]}<br>
+      <b>Due:</b> ${due}</div>`;
+    if(paid){
+      html+=`<div class="kv" style="margin-top:8px"><b>Receipt — payer:</b> ${decAddr(rec[1])}<br>
+      <b>Paid at:</b> ${new Date(Number(decUint(rec[5]))*1000).toISOString()}</div>`;
+    }
+    out.innerHTML=html;
+    return {amount:decUint(inv[2]), paid};
+  }catch(e){ show(out,"Read failed: "+e.message,"err"); return null; }
+}
+
+async function ensureWallet(){
+  if(!window.ethereum) throw new Error("No injected wallet found. Reads work without one; paying needs a wallet.");
+  const accounts=await window.ethereum.request({method:"eth_requestAccounts"});
+  try{ await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0xabe5"}]}); }
+  catch(e){ if(e.code===4902){ await window.ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:"0xabe5",chainName:"QDay Aevum Testnet",rpcUrls:[RPC],nativeCurrency:{name:"tQDAY",symbol:"tQDAY",decimals:18},blockExplorerUrls:["https://explorer-test.qday.info"]}]}); } else throw e; }
+  return accounts[0];
+}
+async function sendTx(from,to,data){
+  const hash=await window.ethereum.request({method:"eth_sendTransaction",params:[{from,to,data}]});
+  for(let i=0;i<60;i++){ const r=await rpc("eth_getTransactionReceipt",[hash]); if(r) return {hash,receipt:r}; await new Promise(res=>setTimeout(res,2000)); }
+  throw new Error("Timed out waiting for receipt: "+hash);
+}
+
+$("readBtn").onclick=readInvoice;
+
+$("createBtn").onclick=async()=>{
+  const out=$("createOut"); $("createBtn").disabled=true;
+  try{
+    const from=await ensureWallet();
+    const payee=$("payee").value.trim()||from;
+    const amount=BigInt(Math.round(parseFloat($("amount").value)*1e6));
+    const refHash=keccakHex($("reference").value);
+    const dueAt=BigInt(Math.floor(Date.now()/1000)+parseInt($("dueDays").value)*86400);
+    const data=selector("createInvoice(address,uint256,bytes32,uint64)")+encAddr(payee)+encUint(amount)+encBytes32(refHash)+encUint(dueAt);
+    const {hash}=await sendTx(from,contract(),data);
+    const count=decUint(decWords(await ethCall(contract(),selector("invoiceCount()")))[0]);
+    $("invoiceId").value=count.toString();
+    show(out,`Invoice #${count} created. Tx: <a href="https://explorer-test.qday.info/tx/${hash}" target="_blank" rel="noreferrer">${hash}</a>`,"ok");
+    await readInvoice();
+  }catch(e){ show(out,"Create failed: "+e.message,"err"); }
+  $("createBtn").disabled=false;
+};
+
+$("payBtn").onclick=async()=>{
+  const out=$("payOut"); $("payBtn").disabled=true;
+  try{
+    const info=await readInvoice();
+    if(!info) throw new Error("Could not read the invoice.");
+    if(info.paid) throw new Error("Invoice already paid.");
+    const from=await ensureWallet();
+    const id=$("invoiceId").value.trim();
+    show(out,"Approving tUSD8…","ok");
+    const a=await sendTx(from,TUSD8,selector("approve(address,uint256)")+encAddr(contract())+encUint(info.amount));
+    show(out,`Approved (${a.hash.slice(0,18)}…). Paying…`,"ok");
+    const p=await sendTx(from,contract(),selector("payInvoice(uint256)")+encUint(id));
+    show(out,`Paid. Receipt tx: <a href="https://explorer-test.qday.info/tx/${p.hash}" target="_blank" rel="noreferrer">${p.hash}</a>`,"ok");
+    await readInvoice();
+  }catch(e){ show(out,"Pay failed: "+e.message,"err"); }
+  $("payBtn").disabled=false;
+};
+
+readInvoice();
+</script>
+</body>
+</html>
